@@ -1,0 +1,1171 @@
+Employee.txt
+
+/************************************************************
+                 EMPLOYEE DATABASE TOOLKIT
+                    MYSQL 8.0
+************************************************************/
+
+/*
+HOW TO EXECUTE:
+1. Open MySQL.
+2. Copy and paste this complete file.
+3. Alternatively, use:
+   SOURCE /path/to/EMPLOYEE_DB.txt;
+
+Run setup first. Execute practice queries individually.
+*/
+
+/************************************************************
+ PART 1: DATABASE CREATION
+************************************************************/
+
+CREATE DATABASE IF NOT EXISTS EMPLOYEE_DB;
+USE EMPLOYEE_DB;
+
+/************************************************************
+ PART 2: TABLE CREATION
+************************************************************/
+
+/* 1. DEPARTMENT */
+
+CREATE TABLE Department (
+    dept_id INT PRIMARY KEY,
+    dept_name VARCHAR(50) NOT NULL UNIQUE,
+    location VARCHAR(50),
+    budget DECIMAL(12,2)
+);
+
+/* 2. EMPLOYEE */
+
+CREATE TABLE Employee (
+    emp_id INT PRIMARY KEY,
+    emp_name VARCHAR(50) NOT NULL,
+    gender CHAR(1),
+    job_title VARCHAR(50),
+    salary DECIMAL(10,2),
+    hire_date DATE,
+    city VARCHAR(50),
+    email VARCHAR(100) UNIQUE,
+    dept_id INT,
+    manager_id INT,
+
+    CHECK (salary >= 0),
+
+    CHECK (gender IN ('M','F','O')),
+
+    FOREIGN KEY (dept_id)
+    REFERENCES Department(dept_id),
+
+    FOREIGN KEY (manager_id)
+    REFERENCES Employee(emp_id)
+);
+
+/* 3. PROJECT */
+
+CREATE TABLE Project (
+    project_id INT PRIMARY KEY,
+    project_name VARCHAR(100) NOT NULL,
+    start_date DATE,
+    end_date DATE,
+    budget DECIMAL(12,2),
+    dept_id INT,
+
+    CHECK (budget >= 0),
+
+    FOREIGN KEY (dept_id)
+    REFERENCES Department(dept_id)
+);
+
+/* 4. WORKS_ON: Many-to-many relationship */
+
+CREATE TABLE Works_On (
+    emp_id INT,
+    project_id INT,
+    hours_worked DECIMAL(6,2),
+    role VARCHAR(50),
+
+    PRIMARY KEY(emp_id, project_id),
+
+    FOREIGN KEY(emp_id)
+    REFERENCES Employee(emp_id),
+
+    FOREIGN KEY(project_id)
+    REFERENCES Project(project_id)
+);
+
+/* 5. DEPENDENT */
+
+CREATE TABLE Dependent (
+    dependent_id INT PRIMARY KEY,
+    emp_id INT,
+    dependent_name VARCHAR(50),
+    relationship VARCHAR(30),
+    age INT,
+
+    FOREIGN KEY(emp_id)
+    REFERENCES Employee(emp_id)
+);
+
+/* 6. SALARY HISTORY */
+
+CREATE TABLE Salary_History (
+    history_id INT PRIMARY KEY,
+    emp_id INT,
+    old_salary DECIMAL(10,2),
+    new_salary DECIMAL(10,2),
+    change_date DATE,
+
+    FOREIGN KEY(emp_id)
+    REFERENCES Employee(emp_id)
+);
+
+/************************************************************
+ PART 3: INSERT SAMPLE RECORDS
+************************************************************/
+
+/* Insert departments first. */
+
+INSERT INTO Department VALUES
+(1,'IT','Mumbai',5000000),
+(2,'HR','Pune',2000000),
+(3,'Finance','Delhi',3000000),
+(4,'Marketing','Mumbai',2500000),
+(5,'Operations','Bangalore',4000000);
+
+/* Insert employees without managers first. */
+
+INSERT INTO Employee VALUES
+(101,'Raj','M','CEO',150000,'2020-01-10','Mumbai','raj@gmail.com',1,NULL),
+(102,'Priya','F','HR Manager',90000,'2020-05-15','Pune','priya@gmail.com',2,101),
+(103,'Amit','M','IT Manager',110000,'2021-03-20','Mumbai','amit@gmail.com',1,101),
+(104,'Neha','F','Finance Manager',100000,'2021-06-10','Delhi','neha@gmail.com',3,101),
+(105,'Karan','M','Developer',60000,'2022-02-12','Mumbai','karan@gmail.com',1,103),
+(106,'Sneha','F','Developer',65000,'2022-04-18','Pune','sneha@gmail.com',1,103),
+(107,'Arjun','M','HR Executive',45000,'2023-01-05','Pune','arjun@gmail.com',2,102),
+(108,'Pooja','F','Accountant',55000,'2022-09-25','Delhi','pooja@gmail.com',3,104),
+(109,'Riya','F','Marketing Executive',50000,'2023-07-14','Mumbai',NULL,4,101),
+(110,'Vikram','M','Analyst',70000,'2021-11-30','Bangalore','vikram@gmail.com',5,101),
+(111,'Anjali','F','Developer',NULL,'2024-01-10','Mumbai','anjali@gmail.com',1,103),
+(112,'Sameer','M','Intern',25000,'2024-06-15','Pune','sameer@gmail.com',NULL,101);
+
+/* Insert projects. */
+
+INSERT INTO Project VALUES
+(201,'Website Development','2024-01-01','2024-12-31',500000,1),
+(202,'Mobile Application','2024-02-01','2025-02-01',700000,1),
+(203,'Recruitment System','2024-03-01','2024-09-30',200000,2),
+(204,'Financial Audit','2024-01-15','2024-10-15',300000,3),
+(205,'Marketing Campaign','2024-04-01','2025-01-01',250000,4),
+(206,'Inventory Management','2024-05-01','2025-05-01',400000,5),
+(207,'Database Migration','2024-06-01','2025-06-01',350000,1);
+
+/* Insert employee-project assignments. */
+
+INSERT INTO Works_On VALUES
+(103,201,100,'Manager'),
+(105,201,120,'Developer'),
+(106,201,90,'Developer'),
+(105,202,80,'Developer'),
+(106,202,110,'Developer'),
+(102,203,70,'Manager'),
+(107,203,100,'Executive'),
+(104,204,80,'Manager'),
+(108,204,120,'Accountant'),
+(109,205,100,'Executive'),
+(110,206,150,'Analyst'),
+(103,207,60,'Manager');
+
+/* Insert dependents. */
+
+INSERT INTO Dependent VALUES
+(1,101,'Rohan','Son',15),
+(2,102,'Aarav','Son',10),
+(3,103,'Meera','Daughter',8),
+(4,105,'Ravi','Father',65),
+(5,106,'Anaya','Daughter',5),
+(6,104,'Kavita','Spouse',40);
+
+/* Insert salary history. */
+
+INSERT INTO Salary_History VALUES
+(1,103,90000,110000,'2024-01-01'),
+(2,105,45000,60000,'2024-02-01'),
+(3,106,50000,65000,'2024-03-01'),
+(4,102,80000,90000,'2024-04-01'),
+(5,108,45000,55000,'2024-05-01');
+
+/************************************************************
+ PART 4: BASIC SQL QUERIES
+************************************************************/
+
+/* Display all employees. */
+SELECT * FROM Employee;
+
+/* Display selected columns. */
+SELECT emp_name, salary, job_title
+FROM Employee;
+
+/* WHERE */
+SELECT *
+FROM Employee
+WHERE salary > 60000;
+
+/* AND */
+SELECT *
+FROM Employee
+WHERE salary > 50000 AND city = 'Mumbai';
+
+/* OR */
+SELECT *
+FROM Employee
+WHERE city = 'Mumbai' OR city = 'Pune';
+
+/* NOT */
+SELECT *
+FROM Employee
+WHERE NOT dept_id = 1;
+
+/* BETWEEN */
+SELECT *
+FROM Employee
+WHERE salary BETWEEN 40000 AND 100000;
+
+/* IN */
+SELECT *
+FROM Employee
+WHERE city IN ('Mumbai','Delhi');
+
+/* DISTINCT */
+SELECT DISTINCT city
+FROM Employee;
+
+/* ORDER BY ASC */
+SELECT *
+FROM Employee
+ORDER BY salary ASC;
+
+/* ORDER BY DESC */
+SELECT *
+FROM Employee
+ORDER BY salary DESC;
+
+/* LIMIT */
+SELECT *
+FROM Employee
+ORDER BY salary DESC
+LIMIT 3;
+
+/************************************************************
+ PART 5: STRING OPERATIONS
+************************************************************/
+
+/* Names starting with A. */
+SELECT *
+FROM Employee
+WHERE emp_name LIKE 'A%';
+
+/* Names ending with a. */
+SELECT *
+FROM Employee
+WHERE emp_name LIKE '%a';
+
+/* Names containing i. */
+SELECT *
+FROM Employee
+WHERE emp_name LIKE '%i%';
+
+/* Names with exactly four characters. */
+SELECT *
+FROM Employee
+WHERE emp_name LIKE '____';
+
+/* Second character is a. */
+SELECT *
+FROM Employee
+WHERE emp_name LIKE '_a%';
+
+/* CONCAT */
+SELECT CONCAT(emp_name,' - ',job_title)
+FROM Employee;
+
+/* UPPER */
+SELECT UPPER(emp_name)
+FROM Employee;
+
+/* LOWER */
+SELECT LOWER(city)
+FROM Employee;
+
+/* LENGTH */
+SELECT emp_name, LENGTH(emp_name)
+FROM Employee;
+
+/* SUBSTRING */
+SELECT SUBSTRING(emp_name,1,3)
+FROM Employee;
+
+/************************************************************
+ PART 6: ARITHMETIC OPERATIONS
+************************************************************/
+
+/* Addition */
+SELECT salary + 5000
+FROM Employee;
+
+/* Subtraction */
+SELECT salary - 5000
+FROM Employee;
+
+/* Multiplication */
+SELECT salary * 12 AS annual_salary
+FROM Employee;
+
+/* Division */
+SELECT salary / 12 AS monthly_salary
+FROM Employee;
+
+/* Modulo */
+SELECT emp_id % 2
+FROM Employee;
+
+/* Annual salary calculation. */
+SELECT emp_name, salary * 12 AS annual_salary
+FROM Employee;
+
+/************************************************************
+ PART 7: NULL OPERATIONS
+************************************************************/
+
+/* Find employees with NULL salary. */
+SELECT *
+FROM Employee
+WHERE salary IS NULL;
+
+/* Find employees without a manager. */
+SELECT *
+FROM Employee
+WHERE manager_id IS NULL;
+
+/* Find employees with a manager. */
+SELECT *
+FROM Employee
+WHERE manager_id IS NOT NULL;
+
+/* COALESCE */
+SELECT emp_name, COALESCE(salary,0)
+FROM Employee;
+
+/* IFNULL */
+SELECT emp_name, IFNULL(email,'Not Available')
+FROM Employee;
+
+/************************************************************
+ PART 8: AGGREGATE FUNCTIONS
+************************************************************/
+
+/* COUNT */
+SELECT COUNT(*) FROM Employee;
+
+/* SUM */
+SELECT SUM(salary) FROM Employee;
+
+/* AVG */
+SELECT AVG(salary) FROM Employee;
+
+/* MIN */
+SELECT MIN(salary) FROM Employee;
+
+/* MAX */
+SELECT MAX(salary) FROM Employee;
+
+/* COUNT with NULL comparison. */
+SELECT COUNT(*), COUNT(salary)
+FROM Employee;
+
+/************************************************************
+ PART 9: GROUP BY AND HAVING
+************************************************************/
+
+/* Number of employees in each department. */
+SELECT dept_id, COUNT(*) AS total_employees
+FROM Employee
+GROUP BY dept_id;
+
+/* Average salary department-wise. */
+SELECT dept_id, AVG(salary)
+FROM Employee
+GROUP BY dept_id;
+
+/* Highest salary in each department. */
+SELECT dept_id, MAX(salary)
+FROM Employee
+GROUP BY dept_id;
+
+/* Departments with more than one employee. */
+SELECT dept_id, COUNT(*) AS total
+FROM Employee
+GROUP BY dept_id
+HAVING COUNT(*) > 1;
+
+/* WHERE + GROUP BY + HAVING. */
+SELECT dept_id, AVG(salary)
+FROM Employee
+WHERE salary > 30000
+GROUP BY dept_id
+HAVING AVG(salary) > 50000;
+
+/* Total project hours per employee. */
+SELECT emp_id, SUM(hours_worked)
+FROM Works_On
+GROUP BY emp_id;
+
+/************************************************************
+ PART 10: JOINS
+************************************************************/
+
+/* INNER JOIN */
+SELECT e.emp_name, d.dept_name
+FROM Employee e
+INNER JOIN Department d
+ON e.dept_id = d.dept_id;
+
+/* LEFT JOIN */
+SELECT e.emp_name, d.dept_name
+FROM Employee e
+LEFT JOIN Department d
+ON e.dept_id = d.dept_id;
+
+/* RIGHT JOIN */
+SELECT e.emp_name, d.dept_name
+FROM Employee e
+RIGHT JOIN Department d
+ON e.dept_id = d.dept_id;
+
+/* CROSS JOIN */
+SELECT e.emp_name, d.dept_name
+FROM Employee e
+CROSS JOIN Department d;
+
+/* SELF JOIN: Employee and their manager. */
+SELECT e.emp_name AS employee,
+       m.emp_name AS manager
+FROM Employee e
+LEFT JOIN Employee m
+ON e.manager_id = m.emp_id;
+
+/* JOIN THREE TABLES. */
+SELECT e.emp_name, d.dept_name, p.project_name
+FROM Employee e
+JOIN Department d ON e.dept_id = d.dept_id
+JOIN Project p ON d.dept_id = p.dept_id;
+
+/* JOIN USING BRIDGE TABLE. */
+SELECT e.emp_name, p.project_name, w.hours_worked
+FROM Employee e
+JOIN Works_On w ON e.emp_id = w.emp_id
+JOIN Project p ON w.project_id = p.project_id;
+
+/* FULL OUTER JOIN EMULATION IN MYSQL. */
+SELECT e.emp_name, d.dept_name
+FROM Employee e
+LEFT JOIN Department d
+ON e.dept_id = d.dept_id
+
+UNION
+
+SELECT e.emp_name, d.dept_name
+FROM Employee e
+RIGHT JOIN Department d
+ON e.dept_id = d.dept_id;
+
+/************************************************************
+ PART 11: SET OPERATIONS
+************************************************************/
+
+/* UNION */
+SELECT city FROM Employee
+UNION
+SELECT location FROM Department;
+
+/* UNION ALL */
+SELECT city FROM Employee
+UNION ALL
+SELECT location FROM Department;
+
+/* INTERSECTION EMULATION */
+SELECT DISTINCT e.city
+FROM Employee e
+INNER JOIN Department d
+ON e.city = d.location;
+
+/* DIFFERENCE EMULATION */
+SELECT DISTINCT e.city
+FROM Employee e
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM Department d
+    WHERE d.location = e.city
+);
+
+/************************************************************
+ PART 12: SUBQUERIES / NESTED QUERIES
+************************************************************/
+
+/* Employees earning more than average salary. */
+SELECT *
+FROM Employee
+WHERE salary > (
+    SELECT AVG(salary)
+    FROM Employee
+);
+
+/* Employee receiving maximum salary. */
+SELECT *
+FROM Employee
+WHERE salary = (
+    SELECT MAX(salary)
+    FROM Employee
+);
+
+/* Employees working in IT department. */
+SELECT *
+FROM Employee
+WHERE dept_id = (
+    SELECT dept_id
+    FROM Department
+    WHERE dept_name = 'IT'
+);
+
+/* IN subquery. */
+SELECT *
+FROM Employee
+WHERE dept_id IN (
+    SELECT dept_id
+    FROM Department
+    WHERE budget > 2500000
+);
+
+/* ANY operator. */
+SELECT *
+FROM Employee
+WHERE salary > ANY (
+    SELECT salary
+    FROM Employee
+    WHERE dept_id = 2
+);
+
+/* ALL operator. */
+SELECT *
+FROM Employee
+WHERE salary > ALL (
+    SELECT salary
+    FROM Employee
+    WHERE dept_id = 2
+);
+
+/* EXISTS. */
+SELECT *
+FROM Employee e
+WHERE EXISTS (
+    SELECT 1
+    FROM Works_On w
+    WHERE w.emp_id = e.emp_id
+);
+
+/* NOT EXISTS. */
+SELECT *
+FROM Employee e
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM Works_On w
+    WHERE w.emp_id = e.emp_id
+);
+
+/************************************************************
+ PART 13: CORRELATED SUBQUERIES
+************************************************************/
+
+/* Employees earning more than their department average. */
+SELECT *
+FROM Employee e
+WHERE salary > (
+    SELECT AVG(e2.salary)
+    FROM Employee e2
+    WHERE e2.dept_id = e.dept_id
+);
+
+/* Highest-paid employee in each department. */
+SELECT *
+FROM Employee e
+WHERE salary = (
+    SELECT MAX(e2.salary)
+    FROM Employee e2
+    WHERE e2.dept_id = e.dept_id
+);
+
+/* Employees earning more than their managers. */
+SELECT *
+FROM Employee e
+WHERE salary > (
+    SELECT m.salary
+    FROM Employee m
+    WHERE m.emp_id = e.manager_id
+);
+
+/************************************************************
+ PART 14: COMPLEX QUERIES
+************************************************************/
+
+/* Employees working on more than one project. */
+SELECT e.emp_name, COUNT(w.project_id) AS total_projects
+FROM Employee e
+JOIN Works_On w ON e.emp_id = w.emp_id
+GROUP BY e.emp_id, e.emp_name
+HAVING COUNT(w.project_id) > 1;
+
+/* Employees not assigned to any project. */
+SELECT *
+FROM Employee e
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM Works_On w
+    WHERE w.emp_id = e.emp_id
+);
+
+/* Total salary department-wise. */
+SELECT d.dept_name, SUM(e.salary) AS total_salary
+FROM Department d
+JOIN Employee e ON d.dept_id = e.dept_id
+GROUP BY d.dept_id, d.dept_name;
+
+/* Employee with highest salary. */
+SELECT emp_name, salary
+FROM Employee
+WHERE salary = (SELECT MAX(salary) FROM Employee);
+
+/* Employees having dependents. */
+SELECT e.emp_name, COUNT(d.dependent_id)
+FROM Employee e
+JOIN Dependent d ON e.emp_id = d.emp_id
+GROUP BY e.emp_id, e.emp_name;
+
+/* CASE statement. */
+SELECT emp_name, salary,
+CASE
+    WHEN salary >= 100000 THEN 'High Salary'
+    WHEN salary >= 60000 THEN 'Medium Salary'
+    WHEN salary IS NULL THEN 'Not Available'
+    ELSE 'Low Salary'
+END AS salary_category
+FROM Employee;
+
+/* Employees hired after their department's average hire date
+   is not a meaningful numeric average; use date comparison
+   with a relevant fixed date or date range instead. */
+
+/* Employee details with project count and hours. */
+SELECT e.emp_name,
+       COUNT(w.project_id) AS project_count,
+       COALESCE(SUM(w.hours_worked),0) AS total_hours
+FROM Employee e
+LEFT JOIN Works_On w ON e.emp_id = w.emp_id
+GROUP BY e.emp_id, e.emp_name;
+
+/************************************************************
+ PART 15: VIEWS
+************************************************************/
+
+/* Create view. */
+CREATE OR REPLACE VIEW Employee_View AS
+SELECT emp_id, emp_name, job_title, salary, dept_id
+FROM Employee;
+
+/* Display view. */
+SELECT * FROM Employee_View;
+
+/* Filter view. */
+SELECT *
+FROM Employee_View
+WHERE salary > 50000;
+
+/* Update through an updatable view. */
+UPDATE Employee_View
+SET salary = 70000
+WHERE emp_id = 105;
+
+/* Drop view. */
+DROP VIEW IF EXISTS Employee_View;
+
+/************************************************************
+ PART 16: DDL COMMANDS
+************************************************************/
+
+/* CREATE */
+CREATE TABLE Demo (
+    id INT PRIMARY KEY,
+    name VARCHAR(50)
+);
+
+/* ALTER ADD */
+ALTER TABLE Demo ADD salary DECIMAL(10,2);
+
+/* ALTER MODIFY */
+ALTER TABLE Demo MODIFY name VARCHAR(100);
+
+/* RENAME COLUMN */
+ALTER TABLE Demo RENAME COLUMN salary TO annual_salary;
+
+/* DROP COLUMN */
+ALTER TABLE Demo DROP COLUMN annual_salary;
+
+/* RENAME TABLE */
+RENAME TABLE Demo TO Demo_New;
+
+/* TRUNCATE */
+TRUNCATE TABLE Demo_New;
+
+/* DROP */
+DROP TABLE Demo_New;
+
+/************************************************************
+ PART 17: DML COMMANDS
+************************************************************/
+
+/* INSERT */
+INSERT INTO Employee
+(emp_id, emp_name, gender, job_title, salary, city)
+VALUES
+(120,'Test Employee','M','Intern',30000,'Mumbai');
+
+/* UPDATE */
+UPDATE Employee
+SET salary = 35000
+WHERE emp_id = 120;
+
+/* DELETE */
+DELETE FROM Employee
+WHERE emp_id = 120;
+
+/************************************************************
+ PART 18: CONSTRAINTS
+************************************************************/
+
+/*
+PRIMARY KEY
+FOREIGN KEY
+UNIQUE
+NOT NULL
+CHECK
+DEFAULT
+*/
+
+CREATE TABLE Constraint_Demo (
+    id INT PRIMARY KEY,
+    name VARCHAR(50) NOT NULL,
+    email VARCHAR(100) UNIQUE,
+    age INT CHECK(age >= 18),
+    city VARCHAR(50) DEFAULT 'Mumbai'
+);
+
+/* Add foreign key. */
+ALTER TABLE Constraint_Demo
+ADD CONSTRAINT fk_demo_employee
+FOREIGN KEY(id)
+REFERENCES Employee(emp_id);
+
+/* Drop foreign key. */
+ALTER TABLE Constraint_Demo
+DROP FOREIGN KEY fk_demo_employee;
+
+/* Drop table. */
+DROP TABLE Constraint_Demo;
+
+/************************************************************
+ PART 19: DCL COMMANDS
+************************************************************/
+
+/* Create user. */
+CREATE USER IF NOT EXISTS 'employee_user'@'localhost'
+IDENTIFIED BY 'Employee@123';
+
+/* GRANT */
+GRANT SELECT, INSERT, UPDATE
+ON EMPLOYEE_DB.*
+TO 'employee_user'@'localhost';
+
+/* REVOKE */
+REVOKE INSERT
+ON EMPLOYEE_DB.*
+FROM 'employee_user'@'localhost';
+
+/* SHOW GRANTS */
+SHOW GRANTS FOR 'employee_user'@'localhost';
+
+/************************************************************
+ PART 20: TCL COMMANDS
+************************************************************/
+
+/* COMMIT */
+START TRANSACTION;
+
+UPDATE Employee
+SET salary = 85000
+WHERE emp_id = 105;
+
+COMMIT;
+
+/* ROLLBACK */
+START TRANSACTION;
+
+UPDATE Employee
+SET salary = 10000
+WHERE emp_id = 105;
+
+ROLLBACK;
+
+/* SAVEPOINT */
+START TRANSACTION;
+
+UPDATE Employee SET salary = 80000 WHERE emp_id = 105;
+
+SAVEPOINT S1;
+
+UPDATE Employee SET salary = 90000 WHERE emp_id = 106;
+
+ROLLBACK TO S1;
+
+COMMIT;
+
+/************************************************************
+ PART 21: TRIGGERS
+************************************************************/
+
+/* Salary audit log. */
+
+CREATE TABLE Employee_Log (
+    log_id INT AUTO_INCREMENT PRIMARY KEY,
+    emp_id INT,
+    action_name VARCHAR(30),
+    action_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+/* BEFORE INSERT */
+
+DELIMITER //
+
+CREATE TRIGGER before_employee_insert
+BEFORE INSERT ON Employee
+FOR EACH ROW
+BEGIN
+    IF NEW.salary < 0 THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Salary cannot be negative';
+    END IF;
+END //
+
+DELIMITER ;
+
+/* AFTER INSERT */
+
+DELIMITER //
+
+CREATE TRIGGER after_employee_insert
+AFTER INSERT ON Employee
+FOR EACH ROW
+BEGIN
+    INSERT INTO Employee_Log(emp_id, action_name)
+    VALUES(NEW.emp_id, 'INSERT');
+END //
+
+DELIMITER ;
+
+/* BEFORE UPDATE */
+
+DELIMITER //
+
+CREATE TRIGGER before_employee_update
+BEFORE UPDATE ON Employee
+FOR EACH ROW
+BEGIN
+    IF NEW.salary < 0 THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Salary cannot be negative';
+    END IF;
+END //
+
+DELIMITER ;
+
+/* AFTER UPDATE */
+
+DELIMITER //
+
+CREATE TRIGGER after_employee_update
+AFTER UPDATE ON Employee
+FOR EACH ROW
+BEGIN
+    INSERT INTO Employee_Log(emp_id, action_name)
+    VALUES(NEW.emp_id, 'UPDATE');
+END //
+
+DELIMITER ;
+
+/* AFTER DELETE */
+
+DELIMITER //
+
+CREATE TRIGGER after_employee_delete
+AFTER DELETE ON Employee
+FOR EACH ROW
+BEGIN
+    INSERT INTO Employee_Log(emp_id, action_name)
+    VALUES(OLD.emp_id, 'DELETE');
+END //
+
+DELIMITER ;
+
+/* Display triggers. */
+SHOW TRIGGERS;
+
+/* Drop trigger. */
+DROP TRIGGER IF EXISTS before_employee_insert;
+
+/************************************************************
+ PART 22: INDEXING
+************************************************************/
+
+/* Single-level ordered index. */
+CREATE INDEX idx_employee_name
+ON Employee(emp_name);
+
+/* Index on salary. */
+CREATE INDEX idx_employee_salary
+ON Employee(salary);
+
+/* Composite index. */
+CREATE INDEX idx_dept_salary
+ON Employee(dept_id, salary);
+
+/* Unique index. */
+CREATE UNIQUE INDEX idx_employee_email
+ON Employee(email);
+
+/* Display indexes. */
+SHOW INDEX FROM Employee;
+
+/* Drop index. */
+DROP INDEX idx_employee_name ON Employee;
+
+/*
+InnoDB ordinary indexes use B+ Tree structures.
+MEMORY tables can use HASH indexes.
+Multilevel indexes, B-Trees and B+ Trees are also
+covered in the theory notes below.
+*/
+
+/************************************************************
+ PART 23: ER MODEL AND RELATIONAL MODEL NOTES
+************************************************************/
+
+/*
+ENTITY:
+A real-world object, e.g. Employee, Department, Project.
+
+ENTITY SET:
+Collection of similar entities.
+
+STRONG ENTITY:
+Has its own primary key.
+Example: Employee(emp_id).
+
+WEAK ENTITY:
+Depends on an owner entity for identification.
+Example: Dependent identified using employee_id
+and dependent_id.
+
+ATTRIBUTES:
+Simple, composite, single-valued, multivalued,
+derived and key attributes.
+
+KEYS:
+Super key, candidate key, primary key, alternate key,
+foreign key and composite key.
+
+RELATIONSHIPS:
+Employee works on Project.
+Employee belongs to Department.
+Employee manages Employee.
+
+CARDINALITY:
+1:1, 1:M, M:1, M:N.
+
+PARTICIPATION:
+Total participation and partial participation.
+
+EER MODEL:
+Generalization, specialization and aggregation.
+
+RELATIONAL MODEL:
+Relation = Table
+Tuple = Row
+Attribute = Column
+Domain = Allowed values of an attribute.
+
+MAPPING:
+Strong entity -> Table.
+Weak entity -> Table with owner's primary key.
+1:1 -> Foreign key in one table.
+1:M -> Foreign key on the many side.
+M:N -> Separate junction table.
+Multivalued attribute -> Separate table.
+*/
+
+/************************************************************
+ PART 24: NORMALIZATION NOTES
+************************************************************/
+
+/*
+FUNCTIONAL DEPENDENCY:
+X -> Y means X determines Y.
+
+1NF:
+Every cell contains an atomic value.
+No repeating groups.
+
+2NF:
+Must be in 1NF.
+No partial dependency on part of a candidate key.
+
+3NF:
+Must be in 2NF.
+No transitive dependency of non-prime attributes
+on a candidate key.
+
+BCNF:
+For every non-trivial FD X -> Y,
+X must be a super key.
+
+PITFALLS:
+Insertion anomaly.
+Update anomaly.
+Deletion anomaly.
+
+A good decomposition should aim for:
+Lossless join and dependency preservation.
+*/
+
+/************************************************************
+ PART 25: TRANSACTION MANAGEMENT AND RECOVERY NOTES
+************************************************************/
+
+/*
+TRANSACTION:
+A logical unit of database operations.
+
+ACID:
+Atomicity - All or nothing.
+Consistency - Valid state to valid state.
+Isolation - Concurrent transactions do not interfere
+            improperly.
+Durability - Committed changes persist.
+
+TRANSACTION STATES:
+Active, partially committed, committed,
+failed, aborted, terminated.
+
+CONCURRENT EXECUTION:
+Multiple transactions execute together.
+
+SERIALIZABILITY:
+Concurrent schedule should be equivalent to
+a serial schedule.
+
+CONFLICT SERIALIZABILITY:
+Use a precedence graph.
+If graph is acyclic, schedule is conflict serializable.
+
+LOCK-BASED PROTOCOL:
+Shared lock (S).
+Exclusive lock (X).
+Two-phase locking (2PL).
+Strict 2PL.
+
+TIMESTAMP-BASED PROTOCOL:
+Uses transaction timestamps to order operations.
+
+VALIDATION-BASED PROTOCOL:
+Read phase, validation phase, write phase.
+
+FAILURE CLASSIFICATION:
+Transaction failure, system crash, media failure.
+
+LOG-BASED RECOVERY:
+UNDO and REDO operations.
+
+SHADOW PAGING:
+Uses shadow and current page tables.
+
+ARIES:
+Analysis, Redo and Undo phases.
+Uses write-ahead logging (WAL).
+*/
+
+/************************************************************
+ PART 26: INDEXING THEORY NOTES
+************************************************************/
+
+/*
+HASHING:
+Hash function maps search keys to buckets.
+Collision occurs when multiple keys map to the same bucket.
+
+INDEX TYPES:
+Primary index.
+Secondary index.
+Clustering index.
+Dense index.
+Sparse index.
+Single-level ordered index.
+Multilevel index.
+
+B-TREE:
+Balanced search tree with sorted keys.
+
+B+ TREE:
+Data pointers are stored at leaf level.
+Leaf nodes are linked for efficient range searches.
+
+INDEXING:
+Improves search performance but requires additional
+storage and maintenance during updates.
+*/
+
+/************************************************************
+ END OF EMPLOYEE DATABASE TOOLKIT
+************************************************************/
+
+/*
+EXPECTED OUTPUT EXAMPLES:
+
+SELECT COUNT(*) FROM Employee;
+Expected: 12
+
+SELECT COUNT(*) FROM Department;
+Expected: 5
+
+SELECT COUNT(*) FROM Project;
+Expected: 7
+
+SELECT COUNT(*) FROM Works_On;
+Expected: 12
+
+SELECT COUNT(*) FROM Dependent;
+Expected: 6
+
+SELECT COUNT(*) FROM Salary_History;
+Expected: 5
+
+SELECT * FROM Employee;
+Expected: 12 employee records.
+
+Note: Output order is not guaranteed without ORDER BY.
+*/
